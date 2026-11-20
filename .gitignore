@@ -1,4 +1,5 @@
 # Локальные артефакты, не публикуются
+.video_agent/
 .zwork/
 .zcode/
 backup/
