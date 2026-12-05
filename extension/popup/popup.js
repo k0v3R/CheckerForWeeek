@@ -45,6 +45,8 @@ const ICONS = {
     '<path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>',
   bell:
     '<path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/>',
+  chevron:
+    '<polyline points="6 9 12 15 18 9"/>',
   // меню «⋯» и его пункты,
   // точки одним цветом
   more:
@@ -67,14 +69,12 @@ function featherSvg(paths) {
   return svg;
 }
 
-/* ---------------- Всплывающая подсказка ----------------
-   У системного title нельзя ограничить ширину, поэтому у обрезанных
-   строк своя подсказка (CSS max-width 320px) с ПОЛНЫМ текстом строки —
-   без ограничения по длине и по высоте. Показывается только когда
-   строка реально обрезана. */
-const tooltip = document.createElement('div');
-tooltip.className = 'tooltip';
-document.body.appendChild(tooltip);
+/* ---------------- Разворот обрезанных плиток ----------------
+   Плитка считается разворачиваемой, если хотя бы одна её строка реально
+   обрезана. У таких плиток при наведении появляется кнопка «v» в правом
+   нижнем углу; клик раскрывает все строки целиком, повторный — сворачивает.
+   Состояние запоминаем по id: перерисовка списка его не сбрасывает. */
+const expandedIds = new Set();
 
 /** Строка обрезана? Однострочные (nowrap + ellipsis) — по ширине,
     сниппет с line-clamp — по высоте. */
@@ -83,40 +83,18 @@ function isRowTruncated(row) {
          row.scrollHeight > row.clientHeight + 1;
 }
 
-function showTooltip(row) {
-  if (!isRowTruncated(row)) return;
-  tooltip.textContent = row.dataset.tip; // полный текст, без обрезки
-  tooltip.classList.add('tooltip--visible');
-  const r = row.getBoundingClientRect();
-  const w = tooltip.offsetWidth;
-  const h = tooltip.offsetHeight;
-  // по левому краю строки; у краёв окна подсказка не выезжает
-  // (центрирование по строке было и отменено пользователем)
-  let x = Math.min(r.left, window.innerWidth - w - 8);
-  let y = r.bottom + 4; // под строкой; не влезает снизу — над строкой
-  if (y + h > window.innerHeight - 8) y = r.top - h - 4;
-  tooltip.style.left = Math.max(8, x) + 'px';
-  tooltip.style.top = Math.max(8, y) + 'px';
+const EXPANDABLE_ROWS = '.tile__title, .tile__info, .tile__snippet, .tile__path';
+
+/** Помечает плитки с обрезанными строками классом tile--expandable.
+    Развёрнутые пропускаем: их строки уже раскрыты и не обрезаны. */
+function markExpandableTiles() {
+  for (const tile of els.list.children) {
+    if (tile.classList.contains('tile--expanded')) continue;
+    const rows = tile.querySelectorAll(EXPANDABLE_ROWS);
+    const truncated = Array.prototype.some.call(rows, isRowTruncated);
+    tile.classList.toggle('tile--expandable', truncated);
+  }
 }
-
-function hideTooltip() {
-  tooltip.classList.remove('tooltip--visible');
-}
-
-// Делегирование: плитки перерисовываются целиком, слушатели на строках
-// протухли бы. Нет data-tip под курсором — подсказка прячется.
-document.addEventListener('mouseover', (e) => {
-  const row = e.target.closest('[data-tip]');
-  if (row) showTooltip(row);
-  else hideTooltip();
-});
-
-document.addEventListener('mouseout', (e) => {
-  if (e.target.closest('[data-tip]')) hideTooltip();
-});
-
-// при прокрутке списка строка уезжает из-под курсора
-els.notificationsView.addEventListener('scroll', hideTooltip, { passive: true });
 
 /** Пункт выпадающего меню: иконка слева + подпись. */
 function dropdownItem(paths, label) {
@@ -145,8 +123,6 @@ function iconKeyForType(type) {
 function buildTile(item) {
   const li = document.createElement('li');
   li.className = 'tile';
-  // подсказки — на самих строках: у заголовка только заголовок, у текста
-  // только текст (комбинированная подсказка на всей плитке мешала читать)
 
   const iconWrap = document.createElement('span');
   iconWrap.className = 'tile__icon';
@@ -162,7 +138,6 @@ function buildTile(item) {
   const title = document.createElement('p');
   title.className = 'tile__title';
   title.textContent = item.title;
-  title.dataset.tip = item.title; // длинное название читает всплывающая подсказка
   top.appendChild(title);
 
   const time = document.createElement('span');
@@ -179,15 +154,13 @@ function buildTile(item) {
     const info = document.createElement('span');
     info.className = 'tile__info';
     info.textContent = item.info;
-    info.dataset.tip = item.info; // длинная строка читает всплывающая подсказка
     content.appendChild(info);
   }
 
-  // Основной текст: 1–2 строки (минимум одна даже без текста)
+  // Основной текст: одна строка (резервируется даже без текста)
   const snippet = document.createElement('p');
   snippet.className = 'tile__snippet';
   snippet.textContent = item.snippet || '';
-  if (item.snippet) snippet.dataset.tip = item.snippet; // длинный текст читает всплывающая подсказка
   content.appendChild(snippet);
 
   li.appendChild(content);
@@ -200,7 +173,6 @@ function buildTile(item) {
     const path = document.createElement('span');
     path.className = 'tile__path';
     path.textContent = item.taskPath;
-    path.dataset.tip = item.taskPath; // длинный путь читает всплывающая подсказка
     li.appendChild(path);
   }
 
@@ -265,9 +237,46 @@ function buildTile(item) {
 
   li.appendChild(menuWrap);
 
+  // Кнопка «v» в правом нижнем углу: появляется при наведении только у
+  // плиток с обрезанным текстом и раскрывает все строки целиком.
+  const expandWrap = document.createElement('div');
+  expandWrap.className = 'tile__expand';
+
+  const expandBtn = document.createElement('button');
+  expandBtn.type = 'button';
+  expandBtn.className = 'tile__expand-btn';
+  expandBtn.title = 'Развернуть';
+  expandBtn.setAttribute('aria-label', 'Развернуть');
+  expandBtn.setAttribute('aria-expanded', 'false');
+  expandBtn.appendChild(featherSvg(ICONS.chevron));
+  expandWrap.appendChild(expandBtn);
+  li.appendChild(expandWrap);
+
+  const setExpanded = (expanded) => {
+    li.classList.toggle('tile--expanded', expanded);
+    expandBtn.setAttribute('aria-expanded', String(expanded));
+    const label = expanded ? 'Свернуть' : 'Развернуть';
+    expandBtn.title = label;
+    expandBtn.setAttribute('aria-label', label);
+    if (expanded) expandedIds.add(item.id);
+    else expandedIds.delete(item.id);
+  };
+
+  // Состояние переживает перерисовку списка (refresh, действия в меню).
+  if (expandedIds.has(item.id)) {
+    li.classList.add('tile--expandable');
+    setExpanded(true);
+  }
+
+  expandBtn.addEventListener('click', (e) => {
+    e.stopPropagation(); // не открываем задачу кликом по кнопке
+    closeAllMenus();
+    setExpanded(!li.classList.contains('tile--expanded'));
+  });
+
   li.addEventListener('click', (e) => {
-    // клики по меню «⋯» (кнопка, дропдаун и его паддинг) плитку не открывают
-    if (e.target.closest('.tile__menu')) return;
+    // клики по меню «⋯» и кнопке разворота плитку не открывают
+    if (e.target.closest('.tile__menu') || e.target.closest('.tile__expand')) return;
     openItem(item);
   });
   return li;
@@ -405,7 +414,6 @@ let settings = {
 function showView(view) {
   currentView = view;
   const isSettings = view === 'settings';
-  hideTooltip(); // при смене вида строка уходит вместе с подсказкой
   els.settingsView.hidden = !isSettings;
   els.notificationsView.hidden = isSettings;
   updateTitle();
@@ -537,6 +545,7 @@ function render({ authState, unreadCount, items }) {
 
   showState(null);
   els.list.replaceChildren(...items.map(buildTile));
+  markExpandableTiles();
 }
 
 /* ------------------------- Демо-режим ------------------------------ */
@@ -640,6 +649,11 @@ async function init() {
     window.close();
   });
   els.retry.addEventListener('click', refresh);
+
+  // Шрифт может догрузиться после первого рендера — перемеряем строки,
+  // чтобы кнопка разворота не пропала из-за смены метрик текста.
+  if (document.fonts?.ready) document.fonts.ready.then(markExpandableTiles);
+  window.addEventListener('resize', markExpandableTiles, { passive: true });
 
   // Шестерёнка: открыть настройки / вернуться к уведомлениям
   els.gear.addEventListener('click', () => {

@@ -4,8 +4,8 @@
 
 > **EN summary:** This extension has no analytics, no telemetry and no own servers. It talks only to `api.weeek.net` and `app.weeek.net` using your existing Weeek session cookies. Settings and the cached notification list are stored locally in the browser. The developer receives nothing.
 
-- Дата последнего обновления: 2026-11-17
-- Версия расширения: 1.0.0
+- Дата последнего обновления: 2026-12-06
+- Версия расширения: 1.0.1
 
 ## Кратко
 

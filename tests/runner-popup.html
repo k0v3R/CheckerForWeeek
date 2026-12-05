@@ -132,6 +132,14 @@
         if (!title || !title.textContent) throw new Error('плитка без заголовка');
       }
     });
+    await test('демо-режим: у каждой плитки есть кнопка разворота', () => {
+      for (const li of listEl.children) {
+        const wrap = li.children.find((c) => c.className === 'tile__expand');
+        if (!wrap) throw new Error('плитка без обёртки кнопки разворота');
+        const btn = wrap.children.find((c) => c.className === 'tile__expand-btn');
+        if (!btn) throw new Error('обёртка без кнопки разворота');
+      }
+    });
     await test('демо-режим: счётчик шапки скрыт (hidden)', () => {
       // renderDemo передаёт unreadCount = 4 → счётчик должен быть виден
       const count = document.getElementById('count');
@@ -191,7 +199,7 @@
         }
       }
     });
-    await test('DEMO_ITEMS: есть длинные строка и путь (для проверки подсказок)', () => {
+    await test('DEMO_ITEMS: есть длинные строка и путь (для проверки разворачивания)', () => {
       if (!DEMO_ITEMS.some((i) => i.taskPath && i.taskPath.length > 30)) {
         throw new Error('нет плитки с длинным путём');
       }

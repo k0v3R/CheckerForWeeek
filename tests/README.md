@@ -11,7 +11,7 @@ python -I -m unittest discover -s tests -v
 
 | Файл | Что проверяет |
 |---|---|
-| `test_manifest.py` | manifest.json: MV3, поля, версия 1.0.0, permissions, все указанные файлы существуют |
+| `test_manifest.py` | manifest.json: MV3, поля, версия 1.0.1, permissions, все указанные файлы существуют |
 | `test_css.py` | Конфликты `hidden` с авторскими display-правилами CSS попапа (`.list[hidden]` и парные правила для остальных классов) |
 | `test_references.py` | Все пути из JS/HTML существуют; PNG-иконки точных размеров 16/32/48/128; notification.wav — RIFF/WAVE |
 | `test_docs.py` | Версия и имя согласованы в README/docs; permissions в доках == manifest; главный инвариант GET-only задокументирован |
@@ -41,6 +41,6 @@ python -m http.server 8741
 # открыть http://127.0.0.1:8741/extension/popup/popup.html
 ```
 
-Проверить руками/автоматизацией: плитки, тултипы обрезанных строк, меню «⋯»
+Проверить руками/автоматизацией: плитки, кнопка «v» разворачивает обрезанную плитку, меню «⋯»
 («Прочитать» удаляет плитку в демо), настройки (иконка настроек/Esc/тумблеры),
 тёмная тема — `<html data-theme="dark">` в devtools.

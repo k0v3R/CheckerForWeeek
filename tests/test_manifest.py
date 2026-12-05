@@ -26,7 +26,7 @@ class TestManifest(unittest.TestCase):
             self.assertIn(field, self.m, f'нет обязательного поля {field}')
 
     def test_version_matches_current_release(self):
-        self.assertEqual(self.m['version'], '1.0.0')
+        self.assertEqual(self.m['version'], '1.0.1')
 
     def test_name(self):
         # имя расширения — «Checker for Weeek»

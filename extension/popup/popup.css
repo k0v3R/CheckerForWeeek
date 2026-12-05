@@ -465,7 +465,7 @@ body {
   line-height: 17px;
   color: var(--text-2);
   display: -webkit-box;
-  -webkit-line-clamp: 2; /* максимум 2 строки; не влезло — троеточие */
+  -webkit-line-clamp: 1; /* максимум 1 строка; не влезло — троеточие */
   -webkit-box-orient: vertical;
   overflow: hidden;
   min-height: 17px; /* строка резервируется, даже если текста нет */
@@ -598,30 +598,78 @@ body {
   color: var(--text-2);
 }
 
-/* Всплывающая подсказка обрезанных строк — вместо системного title:
-   у системной нельзя ограничить ширину, у своей можно (320px). Текст
-   полный — без ограничения по длине и по высоте. Оформление — как у
-   дропдауна меню. */
-.tooltip {
-  position: fixed;
-  z-index: 60; /* поверх открытого дропдауна (30) */
-  max-width: 320px;
-  padding: 6px 9px;
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  /* приподнятая поверхность, как у дропдауна */
-  background: var(--surface-elevated);
-  box-shadow: var(--shadow);
-  font-size: 11.5px;
-  line-height: 1.4;
-  color: var(--text-1);
-  overflow-wrap: break-word;
+/* Кнопка «v» — разворот обрезанной плитки. Живёт в правом нижнем углу,
+   появляется при наведении и остаётся у раскрытой плитки. Оформление —
+   как у точек «⋯»: без подложки, серая в покое, акцентная при наведении. */
+.tile__expand {
+  position: absolute;
+  right: 6px;
+  bottom: 5px;
+  z-index: 2;
+  opacity: 0;
+  visibility: hidden; /* у неразворачиваемых плиток кнопки нет и в tab-порядке */
   pointer-events: none;
-  display: none;
+  transition: opacity 0.12s ease, visibility 0.12s ease;
 }
 
-.tooltip--visible {
+.tile--expandable:hover .tile__expand,
+.tile--expanded .tile__expand {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+}
+
+.tile__expand-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--icon-idle);
+  cursor: pointer;
+}
+
+.tile__expand-btn:hover,
+.tile--expanded .tile__expand-btn {
+  color: var(--accent);
+}
+
+.tile__expand-btn svg {
+  width: 16px;
+  height: 16px;
+  transition: transform 0.15s ease;
+}
+
+.tile--expanded .tile__expand-btn svg {
+  transform: rotate(180deg);
+}
+
+/* Нижние строки не заезжают под кнопку: у пути справа уже 13px паддинга */
+.tile--expandable .tile__snippet {
+  padding-right: 20px;
+}
+
+.tile--expandable .tile__path {
+  padding-right: 33px;
+}
+
+/* Развёрнутая плитка: строки переносятся, обрезка снимается */
+.tile--expanded .tile__title,
+.tile--expanded .tile__info,
+.tile--expanded .tile__path {
+  white-space: normal;
+  overflow: visible;
+  text-overflow: clip;
+}
+
+.tile--expanded .tile__snippet {
   display: block;
+  -webkit-line-clamp: unset;
+  overflow: visible;
 }
 
 /* ---------------------------- Настройки ---------------------------- */
